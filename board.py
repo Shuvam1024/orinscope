@@ -1,18 +1,8 @@
-"""Probes — read what the machine says about itself.
+"""Read what this Jetson says about itself.
 
-INSTRUCTOR SOLUTION. Do not distribute. The student copy of this file has the
-body of every function below replaced by `raise NotImplementedError`.
-
-Every probe takes a `root` argument and reads nothing outside it. That is not
-decoration: it is what makes this lab gradeable without twenty boards on a
-desk, and it is the reason the test suite can present a fake SD-booted machine
-and check that the student's code notices. Code that hardcodes "/" cannot be
-tested, and a measurement you cannot test is a measurement you cannot trust —
-which is the whole argument of Lecture 01, applied to the student's own code.
-
-Each probe returns a dict with, at minimum, a `value` and a `source` key. The
-`source` is the path or command the value came from. A number without its
-provenance is not evidence, so the report format refuses to carry one.
+Every probe takes a `root` so a test can hand it a fake filesystem. Each
+result carries a value and the path or command it came from. A missing read
+is an explicit unknown, not a guessed default.
 """
 
 from __future__ import annotations
@@ -26,7 +16,7 @@ import pdb
 import json
 
 # ---------------------------------------------------------------------------
-# Small helpers. These are given to students; the exercise is the probes.
+# Helpers.
 # ---------------------------------------------------------------------------
 
 
@@ -58,11 +48,9 @@ def run(cmd: list[str]) -> str | None:
 
 
 def unknown(source: str, why: str) -> dict[str, Any]:
-    """The value this lab returns when it cannot determine something.
+    """The record returned when a probe cannot determine something.
 
-    Note what this is not: it is not None threaded through the report, and it
-    is not a plausible default. It is an explicit record that the probe ran and
-    failed, carrying the reason. Assignment 1's rubric gives credit for these.
+    Not None, and not a plausible default: the probe ran, failed, and says why.
     """
     return {"value": None, "source": source, "status": "unknown", "detail": why}
 
@@ -177,14 +165,13 @@ def probe_module_model(root: Path = Path("/")) -> dict[str, Any]:
     raw = raw.rstrip("\x00").strip()
     return {"value": raw, "source": src, "status": "ok"}
 
-# todo by students
 def probe_memory_total_kb(root: Path = Path("/")) -> dict[str, Any]:
     """How much memory is there, in kB, as the kernel counts it?
 
     This will read a little under 8 GB on an 8 GB board. That gap is not a
     fault: the carveout for the GPU and other hardware is taken before Linux
-    ever sees the pool. Students are expected to notice and to explain it in
-    their report rather than round it up.
+    ever sees the pool. Keep the smaller number rather than rounding it up
+    to the label on the board.
     """
     src = "/proc/meminfo"
     raw = read_text(root, src)
@@ -199,7 +186,7 @@ def probe_memory_total_kb(root: Path = Path("/")) -> dict[str, Any]:
 def probe_root_source(root: Path = Path("/")) -> dict[str, Any]:
     """What device is the root filesystem actually mounted from?
 
-    This is the probe the lab is built around. A unit that boots from the SD
+    A unit that boots from the SD
     card works, boots, and passes every casual inspection — and then runs the
     semester's benchmarks against a card an order of magnitude slower than the
     NVMe sitting unused in the slot. The failure is silent, which is exactly
@@ -236,8 +223,7 @@ def probe_nvme_present(root: Path = Path("/")) -> dict[str, Any]:
 
     Deliberately separate from probe_root_source. A machine can have an NVMe
     fitted and still boot from the SD card, and telling those two states apart
-    is what lets the troubleshooting tree in the lab guide send a student to
-    the right branch.
+    is what separates a fitted drive from the drive the system actually booted.
     """
     src = "/sys/block/nvme0n1"
     present = (Path(root) / src.lstrip("/")).exists()
@@ -254,10 +240,9 @@ def probe_nvme_present(root: Path = Path("/")) -> dict[str, Any]:
 def probe_pcie_link(root: Path = Path("/"), lspci_output: str | None = None) -> dict[str, Any]:
     """What did the PCIe link negotiate, and what was it capable of?
 
-    Two numbers, not one. The gap between them is the lab's worked example of
-    spec sheet against measured reality: a Gen4 drive in a Gen3 slot advertises
-    16 GT/s and settles at 8 GT/s, and a student who reports only the second
-    number has recorded a fact without recording what it means.
+    Two numbers, not one. The gap between them is spec sheet against
+    measured reality: a Gen4 drive in a Gen3 slot advertises
+    16 GT/s and settles at 8 GT/s. The finding keeps both numbers.
 
     `lspci_output` exists so the tests can drive this without root or hardware.
     In normal use it is None and the probe shells out.
@@ -332,10 +317,8 @@ def probe_thermal_zones(root: Path = Path("/")) -> dict[str, Any]:
 def probe_power_mode(root: Path = Path("/"), nvpmodel_output: str | None = None) -> dict[str, Any]:
     """Which nvpmodel power mode is active?
 
-    Recorded on every artifact this course produces. Lecture 01 slide 24 is
-    the argument for why: two students reporting different throughput for the
-    same model are usually reporting different power modes, and without this
-    field there is no way to find that out after the fact.
+    Two boards running the same model in different power modes produce
+    different throughput. The mode is recorded with the measurement.
     """
     src = "nvpmodel -q"
     raw = nvpmodel_output if nvpmodel_output is not None else run(["nvpmodel", "-q"])

@@ -58,8 +58,7 @@ class Bench:
     device: str = "cpu"
 
     # Everything the record has to state about *what* was measured. Carried on
-    # the rig rather than passed around separately because the pairing is the
-    # point of the lab: a number and its conditions travel together or the
+    # the rig rather than passed around separately because a number and its conditions travel together or the
     # number is not a measurement.
     model: str = "unknown"
     precision: str = "fp32"
@@ -82,11 +81,9 @@ class Bench:
     ) -> Bench:
         """This machine, right now, with a real model on a real processor.
 
-        torch and torchvision are imported here rather than at module level, and
-        that is not tidiness. The test suite imports this module on machines
-        with no torch on them at all; a top-level import would make the entire
-        lab ungradeable anywhere but a Jetson, which is the failure Lab 02 spent
-        a session on.
+        torch and torchvision are imported here rather than at module level.
+        A top-level import would make this module unusable on a machine that
+        does not have them installed.
         """
         import time
 
@@ -96,8 +93,7 @@ class Bench:
         if device == "cuda" and not torch.cuda.is_available():
             raise SystemExit(
                 "asked for --device cuda and torch.cuda.is_available() is False.\n"
-                "Run Lab 02's verify_environment.py before assuming this is a "
-                "Lab 03 problem. It is almost certainly the wheel."
+                "The installed torch wheel is almost certainly not a CUDA build."
             )
 
         net = getattr(torchvision.models, model)(weights=None).eval().to(device)
@@ -159,7 +155,7 @@ class TorchWorkload:
 
 
 # ---------------------------------------------------------------------------
-# Helpers. Given to students; the exercise is in `measure.py`.
+# Helpers.
 # ---------------------------------------------------------------------------
 
 
@@ -192,15 +188,11 @@ def read_first(root: Path, candidates: tuple[str, ...]) -> tuple[str, str] | Non
 def unknown(source: str, why: str) -> dict[str, Any]:
     """What a probe returns when it cannot determine something.
 
-    Same contract as Labs 01 and 02, deliberately and for the third time. Not
-    None threaded through the record, not a plausible default, not a zero: an
-    explicit record that the probe ran, failed, and knows why. It is marked
-    positively and it is graded positively.
+    Not None, not a plausible default, and not a zero: the probe ran, failed,
+    and says why.
 
-    A zero is the dangerous one here in a way it was not in the earlier labs.
-    `"power_mw": 0` is a number, it validates against the schema, it plots, and
-    it will be silently averaged into somebody's energy-per-inference figure in
-    week fifteen.
+    `"power_mw": 0` is a number. It plots, and it will be averaged into an
+    energy-per-inference figure. A failed read must not look like a measured zero.
     """
     return {"value": None, "source": source, "status": "unknown", "detail": why}
 

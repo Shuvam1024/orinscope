@@ -13,8 +13,8 @@ class ModuleNotAvailable(Exception):
     A distinct type rather than reusing ImportError, so a probe cannot catch
     this by accident while meaning to catch something raised *inside* the
     module it asked for. Those are different findings: "TensorRT is not
-    installed" and "TensorRT is installed and blew up on import" send a student
-    to entirely different places.
+    installed" and "TensorRT is installed and blew up on import" are different
+    failures.
     """
 
 
@@ -68,7 +68,7 @@ class Env:
 
 
 # ---------------------------------------------------------------------------
-# Helpers. Given to students; the exercise is the probes.
+# Helpers.
 # ---------------------------------------------------------------------------
 def read_text(root: Path, rel: str) -> str | None:
     """Read `root/rel`, returning None if it is missing or unreadable."""
@@ -82,9 +82,7 @@ def read_text(root: Path, rel: str) -> str | None:
 def unknown(source: str, why: str) -> dict[str, Any]:
     """What a probe returns when it cannot determine something.
 
-    Same contract as Lab 01, deliberately. Not None threaded through the report,
-    not a plausible default: an explicit record that the probe ran, failed, and
-    knows why. It is marked positively.
+    Not None, and not a plausible default: the probe ran, failed, and says why.
     """
     return {"value": None, "source": source, "status": "unknown", "detail": why}
 
