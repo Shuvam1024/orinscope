@@ -1,6 +1,6 @@
-# Orin measure
+# Orin edge
 
-A small toolkit for an NVIDIA Jetson Orin Nano. It records what the board is, whether the software stack can see the GPU, how long one inference actually takes, and what a model costs before you run it.
+Work on a Jetson Orin Nano: what the board is, whether the software can see the GPU, how long inference takes, and what a model costs before it runs. Later pieces will compress and deploy models, then run vision, audio, and a local language model on the device.
 
 A missing read comes back as an explicit unknown, with the path and the reason. Numbers keep the command or file they came from.
 
