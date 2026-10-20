@@ -14,6 +14,8 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 
 **Model cost.** From a layer graph, not from a loaded weight file: learnable parameters, stored bytes including batch-norm buffers, peak activation memory from a liveness pass, and a MAC count converted to FLOPs under a named convention.
 
+**Pruning.** Magnitude masking and L2 channel removal, swept across ratios on a small generated convolutional model. Each row keeps the requested ratio next to the reduction actually achieved, the bytes under dense, masked, or sparse storage, and which kind of removal it was. A 75% mask zeroes three quarters of the weights and shrinks nothing: the parameter count is unchanged and a framework-style mask doubles the file. Removing 75% of the channels cuts the parameters and the dense file by about three quarters.
+
 ## Layout
 
 | File | Role |
@@ -22,6 +24,7 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 | `env.py`, `software.py` | Interpreter and installed stack |
 | `bench.py`, `timing.py` | Synchronized inference timing |
 | `graph.py`, `complexity.py`, `analyze.py` | Static model cost |
+| `tensors.py`, `prune.py`, `prune_report.py`, `tinyconv.json` | Pruning sweep and storage accounting |
 
 ## Run
 
@@ -32,6 +35,7 @@ sudo python3 board.py
 python3 software.py
 python3 timing.py
 python3 analyze.py
+python3 prune_report.py
 ```
 
-`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. Generated JSON is local output, not source.
+`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. `prune_report.py` prints the sweep and writes `prune_sweep.json`; `--storage sparse` and `--mask-encoding bitmap` change how the bytes are counted. Generated JSON is local output, not source.
