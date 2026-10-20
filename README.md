@@ -16,6 +16,8 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 
 **Pruning.** Magnitude masking and L2 channel removal, swept across ratios on a small generated convolutional model. Each row keeps the requested ratio next to the reduction actually achieved, the bytes under dense, masked, or sparse storage, and which kind of removal it was. A 75% mask zeroes three quarters of the weights and shrinks nothing: the parameter count is unchanged and a framework-style mask doubles the file. Removing 75% of the channels cuts the parameters and the dense file by about three quarters.
 
+**Quantization.** FP32, FP16, and INT8 with per-tensor or per-channel scales, symmetric or asymmetric, and a min-max, percentile, or MSE clip. Each configuration reports weight and activation error, the fraction of activations clipped, stored bytes including scales and zero points, and effective bits per weight, and a Pareto front over bits and weight error picks the ones nothing else beats. Two INT8 per-channel files can be the same 12,460 bytes and differ only in calibration: calibrating on the narrowest of four activation classes clips about half the activations and raises activation error from 0.003 to 0.65. The file does not show that; only the calibration record does.
+
 ## Layout
 
 | File | Role |
@@ -24,7 +26,9 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 | `env.py`, `software.py` | Interpreter and installed stack |
 | `bench.py`, `timing.py` | Synchronized inference timing |
 | `graph.py`, `complexity.py`, `analyze.py` | Static model cost |
-| `tensors.py`, `prune.py`, `prune_report.py`, `tinyconv.json` | Pruning sweep and storage accounting |
+| `tensors.py`, `tinyconv.json` | Generated weights and activation samples |
+| `prune.py`, `prune_report.py` | Pruning sweep and storage accounting |
+| `quantize.py`, `quantize_report.py` | Precision policies, calibration, and the Pareto front |
 
 ## Run
 
@@ -36,6 +40,7 @@ python3 software.py
 python3 timing.py
 python3 analyze.py
 python3 prune_report.py
+python3 quantize_report.py
 ```
 
-`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. `prune_report.py` prints the sweep and writes `prune_sweep.json`; `--storage sparse` and `--mask-encoding bitmap` change how the bytes are counted. Generated JSON is local output, not source.
+`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. `prune_report.py` prints the sweep and writes `prune_sweep.json`; `--storage sparse` and `--mask-encoding bitmap` change how the bytes are counted. `quantize_report.py` prints the precision table and writes `quantization_results.json`. Generated JSON is local output, not source.

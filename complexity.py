@@ -139,8 +139,8 @@ def model_size_bytes(graph: Graph) -> dict[str, Any]:
 def count_activations(graph: Graph) -> dict[str, Any]:
     """Total and peak activation footprint, in elements and in bytes.
 
-    UNC COMP 790-150 Lec 2 p. 70 gives AlexNet as total 932,264 and peak
-    440,928, and the two numbers answer two different questions. Total is what
+    AlexNet's activations come to 932,264 in total and 440,928 at peak, and
+    the two numbers answer two different questions. Total is what
     the whole forward pass produced. Peak is how much had to be resident at
     once, and peak is the one that decides whether the model runs.
 
