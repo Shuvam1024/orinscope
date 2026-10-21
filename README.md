@@ -18,6 +18,8 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 
 **Quantization.** FP32, FP16, and INT8 with per-tensor or per-channel scales, symmetric or asymmetric, and a min-max, percentile, or MSE clip. Each configuration reports weight and activation error, the fraction of activations clipped, stored bytes including scales and zero points, and effective bits per weight, and a Pareto front over bits and weight error picks the ones nothing else beats. Two INT8 per-channel files can be the same 12,460 bytes and differ only in calibration: calibrating on the narrowest of four activation classes clips about half the activations and raises activation error from 0.003 to 0.65. The file does not show that; only the calibration record does.
 
+**Frames.** What a camera frame costs on the memory bus before inference: bytes per frame in seven formats from the CSI wire to padded BGRx, stream bandwidth, and the read-plus-write cost of an NV12-to-BGR conversion, a resize to the 224×224 model input, and a uint8-to-fp32 cast. At 1920×1080 the fp32 cast alone moves 31 MB, five times the BGR frame. The frame's luma statistics classify it as black, flat, dark, or a usable scene, so a covered lens or a dead sensor is caught before its numbers are trusted. It prices an image file, or captures one frame from the CSI camera through GStreamer.
+
 ## Layout
 
 | File | Role |
@@ -29,6 +31,7 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 | `tensors.py`, `tinyconv.json` | Generated weights and activation samples |
 | `prune.py`, `prune_report.py` | Pruning sweep and storage accounting |
 | `quantize.py`, `quantize_report.py` | Precision policies, calibration, and the Pareto front |
+| `frames.py` | Camera frame bus cost and frame health |
 
 ## Run
 
@@ -41,6 +44,7 @@ python3 timing.py
 python3 analyze.py
 python3 prune_report.py
 python3 quantize_report.py
+python3 frames.py photo.png      # or no argument to capture from the camera
 ```
 
-`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. `prune_report.py` prints the sweep and writes `prune_sweep.json`; `--storage sparse` and `--mask-encoding bitmap` change how the bytes are counted. `quantize_report.py` prints the precision table and writes `quantization_results.json`. Generated JSON is local output, not source.
+`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. `prune_report.py` prints the sweep and writes `prune_sweep.json`; `--storage sparse` and `--mask-encoding bitmap` change how the bytes are counted. `quantize_report.py` prints the precision table and writes `quantization_results.json`. `frames.py` needs OpenCV and, to capture, a camera overlay enabled with `jetson-io`; it writes `frame_report.json`. Generated JSON is local output, not source.
