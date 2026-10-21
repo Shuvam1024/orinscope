@@ -281,3 +281,77 @@ def to_flops(macs: dict[str, Any], convention: str = "mac_is_two_flops") -> dict
         per_layer=scaled,
         note="a count of operations contains no unit of time",
     )
+
+# ===========================================================================
+# 5. FLOPs per byte moved
+# ===========================================================================
+
+def _layer_macs(ly: Layer) -> int:
+    """Multiply-accumulates for one layer.
+
+    A convolution does one MAC per weight per output position; a linear layer
+    one per weight. Batch norm, ReLU, pooling, add, and flatten are counted as
+    zero MACs: they move memory rather than doing multiply-accumulate work.
+    """
+    if ly.kind == "conv":
+        cout = ly.out_shape[0]
+        cin = ly.in_shape[0]
+        kh, kw = ly.kernel if ly.kernel is not None else (1, 1)
+        return cout * (cin // ly.groups) * kh * kw * ly.out_spatial
+    if ly.kind == "linear":
+        return ly.out_shape[0] * ly.in_shape[0]
+    return 0
+
+
+def arithmetic_intensity(graph: Graph) -> dict[str, Any]:
+    """FLOPs per byte moved, per layer and for the whole graph.
+
+    Every tensor a layer touches is read from or written to DRAM once: its
+    input, its weights and buffers, and its output. No cache reuse and no
+    fusion, so this is the pessimistic end. A layer below the hardware's
+    FLOPs-per-byte ridge point is memory-bound; above it, compute-bound.
+    """
+    layers = list(graph)
+    per_layer: dict[str, dict[str, Any]] = {}
+    total_flops = 0
+    total_bytes = 0.0
+
+    for i, ly in enumerate(layers):
+        if ly.reads:
+            producer = graph.get(ly.reads[0])
+            in_dtype = producer.act_dtype if producer is not None else graph.precision
+        elif i > 0:
+            in_dtype = layers[i - 1].act_dtype
+        else:
+            in_dtype = graph.precision
+
+        in_b = ly.in_elements * dtype_bytes(in_dtype)
+        if ly.kind == "add" and len(ly.reads) == 2:
+            in_b = 2 * ly.in_elements * dtype_bytes(in_dtype)
+
+        w_b = _layer_parameters(ly) * dtype_bytes(ly.weight_dtype)
+        if ly.kind == "bn":
+            w_b += BN_BUFFERS_PER_CHANNEL * ly.out_shape[0] * dtype_bytes(BUFFER_DTYPE)
+
+        out_b = ly.out_elements * dtype_bytes(ly.act_dtype)
+
+        nbytes = float(in_b + w_b + out_b)
+        flops = int(_layer_macs(ly) * FLOPS_PER_MAC)
+        per_layer[ly.name] = {
+            "flops": flops,
+            "bytes": nbytes,
+            "intensity": round(flops / nbytes, 4) if nbytes else 0.0,
+        }
+        total_flops += flops
+        total_bytes += nbytes
+
+    return computed(
+        round(total_flops / total_bytes, 4) if total_bytes else 0.0,
+        f"{graph.name}: FLOPs over bytes, every byte counted once",
+        per_layer=per_layer,
+        total_flops=total_flops,
+        total_bytes=total_bytes,
+        flops_per_mac=FLOPS_PER_MAC,
+        cache_reuse_assumed=False,
+        note="no fusion and no cache reuse; both would lower the byte column",
+    )

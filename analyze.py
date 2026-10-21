@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from graph import Graph, Layer, computed
-from complexity import count_parameters, model_size_bytes, count_activations, to_flops
+from complexity import count_parameters, model_size_bytes, count_activations, to_flops, arithmetic_intensity
 
 # create a dummy ResNet model
 def build_synthetic_graph() -> Graph:
@@ -104,6 +104,7 @@ def main(output_path: str = "complexity_results.json") -> None:
     params = count_parameters(graph)
     size = model_size_bytes(graph)
     activations = count_activations(graph)
+    intensity = arithmetic_intensity(graph)
 
     # 3. Test to_flops()
     # Provide a mock MAC finding to test both conversion conventions
@@ -122,6 +123,7 @@ def main(output_path: str = "complexity_results.json") -> None:
         "count_parameters": params,
         "model_size_bytes": size,
         "count_activations": activations,
+        "arithmetic_intensity": intensity,
         "to_flops": {
             "mac_is_two_flops": flops_two,
             "mac_is_one_flop": flops_one,
