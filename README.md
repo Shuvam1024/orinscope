@@ -20,6 +20,8 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 
 **Frames.** What a camera frame costs on the memory bus before inference: bytes per frame in seven formats from the CSI wire to padded BGRx, stream bandwidth, and the read-plus-write cost of an NV12-to-BGR conversion, a resize to the 224×224 model input, and a uint8-to-fp32 cast. At 1920×1080 the fp32 cast alone moves 31 MB, five times the BGR frame. The frame's luma statistics classify it as black, flat, dark, or a usable scene, so a covered lens or a dead sensor is caught before its numbers are trusted. It prices an image file, or captures one frame from the CSI camera through GStreamer.
 
+**Faces and edges.** Face detection with RFB-320, a 1.2 MB ONNX model that scores 4,420 candidate boxes on a 320×240 input; a hand-written non-maximum suppression collapses the overlapping boxes to one per face. Next to it, a Canny edge detector written in NumPy and SciPy without OpenCV: Gaussian smoothing, Sobel gradients, thinning each edge to one pixel along its gradient, and hysteresis that keeps weak edges only when they touch strong ones. On a 1920×1440 photo on the Jetson's CPU, detection takes under a second; the edge detector takes about 32 seconds, almost all of it in the per-pixel Python loops.
+
 ## Layout
 
 | File | Role |
@@ -32,6 +34,7 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 | `prune.py`, `prune_report.py` | Pruning sweep and storage accounting |
 | `quantize.py`, `quantize_report.py` | Precision policies, calibration, and the Pareto front |
 | `frames.py` | Camera frame bus cost and frame health |
+| `faces.py`, `version-RFB-320.onnx` | Face detection and Canny edges |
 
 ## Run
 
@@ -45,6 +48,7 @@ python3 analyze.py
 python3 prune_report.py
 python3 quantize_report.py
 python3 frames.py photo.png      # or no argument to capture from the camera
+python3 faces.py photo.jpg
 ```
 
-`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. `prune_report.py` prints the sweep and writes `prune_sweep.json`; `--storage sparse` and `--mask-encoding bitmap` change how the bytes are counted. `quantize_report.py` prints the precision table and writes `quantization_results.json`. `frames.py` needs OpenCV and, to capture, a camera overlay enabled with `jetson-io`; it writes `frame_report.json`. Generated JSON is local output, not source.
+`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. `prune_report.py` prints the sweep and writes `prune_sweep.json`; `--storage sparse` and `--mask-encoding bitmap` change how the bytes are counted. `quantize_report.py` prints the precision table and writes `quantization_results.json`. `frames.py` needs OpenCV and, to capture, a camera overlay enabled with `jetson-io`; it writes `frame_report.json`. `faces.py` needs ONNX Runtime and SciPy, and writes `faces_detected.png` and `edges.png`. Generated JSON is local output, not source.
