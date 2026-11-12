@@ -22,6 +22,8 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 
 **Faces and edges.** Face detection with RFB-320, a 1.2 MB ONNX model that scores 4,420 candidate boxes on a 320×240 input; a hand-written non-maximum suppression collapses the overlapping boxes to one per face. Next to it, a Canny edge detector written in NumPy and SciPy without OpenCV: Gaussian smoothing, Sobel gradients, thinning each edge to one pixel along its gradient, and hysteresis that keeps weak edges only when they touch strong ones. On a 1920×1440 photo on the Jetson's CPU, detection takes under a second; the edge detector takes about 32 seconds, almost all of it in the per-pixel Python loops.
 
+**Backend agreement.** Before swapping a framework model for an optimized engine, check that it is faster and that it still gives the same answers. Latency comes out as p50, p95, p99, the worst sample, and jitter; speedup as both a ratio and milliseconds saved, since a 4× win on a 0.02 ms kernel saves nothing. Output drift is the largest absolute and relative deviation with the index where it happens, relative error dividing by a floor so near-zero logits don't blow it up. Top-1 agreement compares predicted classes row by row, and the decision margin certifies that no prediction can flip when every top-two gap is wider than the measured deviation. NaN, infinity, booleans, and negative durations raise rather than average in.
+
 ## Layout
 
 | File | Role |
@@ -35,6 +37,7 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 | `quantize.py`, `quantize_report.py` | Precision policies, calibration, and the Pareto front |
 | `frames.py` | Camera frame bus cost and frame health |
 | `faces.py`, `version-RFB-320.onnx` | Face detection and Canny edges |
+| `agreement.py`, `agreement_example.json` | Latency, speedup, and output agreement between two backends |
 
 ## Run
 
@@ -49,6 +52,7 @@ python3 prune_report.py
 python3 quantize_report.py
 python3 frames.py photo.png      # or no argument to capture from the camera
 python3 faces.py photo.jpg
+python3 agreement.py agreement_example.json
 ```
 
-`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. `prune_report.py` prints the sweep and writes `prune_sweep.json`; `--storage sparse` and `--mask-encoding bitmap` change how the bytes are counted. `quantize_report.py` prints the precision table and writes `quantization_results.json`. `frames.py` needs OpenCV and, to capture, a camera overlay enabled with `jetson-io`; it writes `frame_report.json`. `faces.py` needs ONNX Runtime and SciPy, and writes `faces_detected.png` and `edges.png`. Generated JSON is local output, not source.
+`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. `prune_report.py` prints the sweep and writes `prune_sweep.json`; `--storage sparse` and `--mask-encoding bitmap` change how the bytes are counted. `quantize_report.py` prints the precision table and writes `quantization_results.json`. `frames.py` needs OpenCV and, to capture, a camera overlay enabled with `jetson-io`; it writes `frame_report.json`. `faces.py` needs ONNX Runtime and SciPy, and writes `faces_detected.png` and `edges.png`. `agreement.py` reads timings and outputs for two backends from JSON and writes `agreement_results.json`. Generated JSON is local output, not source.
