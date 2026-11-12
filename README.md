@@ -24,6 +24,8 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 
 **Backend agreement.** Before swapping a framework model for an optimized engine, check that it is faster and that it still gives the same answers. Latency comes out as p50, p95, p99, the worst sample, and jitter; speedup as both a ratio and milliseconds saved, since a 4× win on a 0.02 ms kernel saves nothing. Output drift is the largest absolute and relative deviation with the index where it happens, relative error dividing by a floor so near-zero logits don't blow it up. Top-1 agreement compares predicted classes row by row, and the decision margin certifies that no prediction can flip when every top-two gap is wider than the measured deviation. NaN, infinity, booleans, and negative durations raise rather than average in.
 
+**Audio capture.** Checks a WAV recording before anything listens to it. The header's sample rate, channels, and bit depth are compared with what the session said, and the data size has to divide into whole frames or the capture was cut off mid-write. Levels come out in dBFS with the crest factor and the count of samples at the rail, and a peak converts to the number of quantizer bits the signal actually reaches: a 16-bit clip peaking at −25 dBFS uses under 12 of them. The thirteen capture choices, from microphone distance to high-pass filter, are audited too; only three live in the WAV header, and the other ten exist only if someone wrote them down.
+
 ## Layout
 
 | File | Role |
@@ -38,6 +40,7 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 | `frames.py` | Camera frame bus cost and frame health |
 | `faces.py`, `version-RFB-320.onnx` | Face detection and Canny edges |
 | `agreement.py`, `agreement_example.json` | Latency, speedup, and output agreement between two backends |
+| `audio.py` | WAV geometry, level, bit use, and capture record checks |
 
 ## Run
 
@@ -53,6 +56,8 @@ python3 quantize_report.py
 python3 frames.py photo.png      # or no argument to capture from the camera
 python3 faces.py photo.jpg
 python3 agreement.py agreement_example.json
+arecord -D plughw:2,0 -f S16_LE -r 44100 -c 1 -d 10 clip.wav   # card,device from arecord -l
+python3 audio.py clip.wav
 ```
 
-`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. `prune_report.py` prints the sweep and writes `prune_sweep.json`; `--storage sparse` and `--mask-encoding bitmap` change how the bytes are counted. `quantize_report.py` prints the precision table and writes `quantization_results.json`. `frames.py` needs OpenCV and, to capture, a camera overlay enabled with `jetson-io`; it writes `frame_report.json`. `faces.py` needs ONNX Runtime and SciPy, and writes `faces_detected.png` and `edges.png`. `agreement.py` reads timings and outputs for two backends from JSON and writes `agreement_results.json`. Generated JSON is local output, not source.
+`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. `prune_report.py` prints the sweep and writes `prune_sweep.json`; `--storage sparse` and `--mask-encoding bitmap` change how the bytes are counted. `quantize_report.py` prints the precision table and writes `quantization_results.json`. `frames.py` needs OpenCV and, to capture, a camera overlay enabled with `jetson-io`; it writes `frame_report.json`. `faces.py` needs ONNX Runtime and SciPy, and writes `faces_detected.png` and `edges.png`. `agreement.py` reads timings and outputs for two backends from JSON and writes `agreement_results.json`. `audio.py` writes `<clip>_report.json` next to the WAV. Generated JSON is local output, not source.
