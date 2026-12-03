@@ -1,6 +1,6 @@
 # Orin edge
 
-Work on a Jetson Orin Nano: what the board is, whether the software can see the GPU, how long inference takes, and what a model costs before it runs. Later pieces will compress and deploy models, then run vision, audio, and a local language model on the device.
+Work on a Jetson Orin Nano: what the board is, whether the software can see the GPU, how long inference takes, and what a model costs before it runs. Later pieces compress and deploy models, then run vision, audio capture checks, and spoken-event detection on device.
 
 A missing read comes back as an explicit unknown, with the path and the reason. Numbers keep the command or file they came from.
 
@@ -26,6 +26,8 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 
 **Audio capture.** Checks a WAV recording before anything listens to it. The header's sample rate, channels, and bit depth are compared with what the session said, and the data size has to divide into whole frames or the capture was cut off mid-write. Levels come out in dBFS with the crest factor and the count of samples at the rail, and a peak converts to the number of quantizer bits the signal actually reaches: a 16-bit clip peaking at −25 dBFS uses under 12 of them. The thirteen capture choices, from microphone distance to high-pass filter, are audited too; only three live in the WAV header, and the other ten exist only if someone wrote them down.
 
+**Spoken events.** A window score is not an event. The streaming plan is checked first (`k ≤ n`, leave below enter, hop no longer than the window). Window decisions become a confusion matrix and rates that return `None` when a denominator is zero, then an hour-scale precision under a rare base rate. Temporal smoothing applies hysteresis, a causal k-of-n vote, and refractory muting, and predicted onsets are matched to truth inside a collar.
+
 ## Layout
 
 | File | Role |
@@ -41,6 +43,7 @@ A missing read comes back as an explicit unknown, with the path and the reason. 
 | `faces.py`, `version-RFB-320.onnx` | Face detection and Canny edges |
 | `agreement.py`, `agreement_example.json` | Latency, speedup, and output agreement between two backends |
 | `audio.py` | WAV geometry, level, bit use, and capture record checks |
+| `events.py` | Streaming plan checks, window decisions, and onset matching |
 
 ## Run
 
@@ -58,6 +61,7 @@ python3 faces.py photo.jpg
 python3 agreement.py agreement_example.json
 arecord -D plughw:2,0 -f S16_LE -r 44100 -c 1 -d 10 clip.wav   # card,device from arecord -l
 python3 audio.py clip.wav
+python3 events.py
 ```
 
-`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. `prune_report.py` prints the sweep and writes `prune_sweep.json`; `--storage sparse` and `--mask-encoding bitmap` change how the bytes are counted. `quantize_report.py` prints the precision table and writes `quantization_results.json`. `frames.py` needs OpenCV and, to capture, a camera overlay enabled with `jetson-io`; it writes `frame_report.json`. `faces.py` needs ONNX Runtime and SciPy, and writes `faces_detected.png` and `edges.png`. `agreement.py` reads timings and outputs for two backends from JSON and writes `agreement_results.json`. `audio.py` writes `<clip>_report.json` next to the WAV. Generated JSON is local output, not source.
+`board.py` needs root for PCIe link status. `timing.py` needs a CUDA build of PyTorch and torchvision. `analyze.py` writes `complexity_results.json` for a small residual network used as a fixture. `prune_report.py` prints the sweep and writes `prune_sweep.json`; `--storage sparse` and `--mask-encoding bitmap` change how the bytes are counted. `quantize_report.py` prints the precision table and writes `quantization_results.json`. `frames.py` needs OpenCV and, to capture, a camera overlay enabled with `jetson-io`; it writes `frame_report.json`. `faces.py` needs ONNX Runtime and SciPy, and writes `faces_detected.png` and `edges.png`. `agreement.py` reads timings and outputs for two backends from JSON and writes `agreement_results.json`. `audio.py` writes `<clip>_report.json` next to the WAV. `events.py` runs a short plan/decision/onset demo and writes `events_demo.json`. Generated JSON is local output, not source.
