@@ -1,0 +1,9 @@
+{
+  "window_ms": 500,
+  "hop_ms": 100,
+  "enter": 0.6,
+  "leave": 0.4,
+  "k": 2,
+  "n": 3,
+  "refractory_ms": 300
+}
