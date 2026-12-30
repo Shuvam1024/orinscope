@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orinscope"
+version = "1.0.0"
+description = "Measurement-first edge AI on the Jetson Orin Nano: measure the board, time inference, price models, compress them, and run vision and audio on device."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Shuvam Mukherjee" }]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "scipy>=1.10"]
+keywords = ["jetson", "edge-ai", "quantization", "pruning", "benchmarking", "onnx"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: POSIX :: Linux",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.optional-dependencies]
+vision = ["onnxruntime>=1.16", "pillow>=10"]
+device = ["opencv-python"]
+torch = ["torch", "torchvision"]
+dev = ["pytest>=7", "ruff>=0.5", "onnxruntime>=1.16", "pillow>=10"]
+
+[project.scripts]
+orinscope = "orinscope.cli:main"
+
+[project.urls]
+Repository = "https://github.com/Shuvam1024/orinscope"
+
+[tool.setuptools.packages.find]
+include = ["orinscope*"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B905"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["jetson: needs a real Jetson (skipped elsewhere)"]

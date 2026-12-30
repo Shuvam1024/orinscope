@@ -1,0 +1,10 @@
+{
+  "note": "Versions expected on the Orin Nano (JetPack 6.1 era). A prefix match counts, so 2.5.0 matches 2.5.0a0+...nv24.08.",
+  "lock": {
+    "python": "3.10",
+    "torch": "2.5.0",
+    "cuda": "12.6",
+    "l4t": "36.4",
+    "tensorrt": "10.3"
+  }
+}

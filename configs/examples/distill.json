@@ -1,0 +1,42 @@
+{
+  "note": "Illustrative inputs showing the expected format. Replace with logits and loss terms logged from a real training run.",
+  "teacher_logits": [
+    6,
+    2.5,
+    1,
+    -1,
+    -2
+  ],
+  "student_logits": [
+    3,
+    1.5,
+    1.2,
+    -0.5,
+    -1
+  ],
+  "label": 0,
+  "temperatures": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "alpha": 0.5,
+  "epochs": [
+    {
+      "epoch": 1,
+      "soft": 2.4,
+      "hard": 0.9
+    },
+    {
+      "epoch": 5,
+      "soft": 1.6,
+      "hard": 0.6
+    },
+    {
+      "epoch": 10,
+      "soft": 1.1,
+      "hard": 0.35
+    }
+  ]
+}
