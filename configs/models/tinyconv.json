@@ -1,0 +1,42 @@
+{
+  "name": "tinyconv",
+  "seed": 7,
+  "dtype": "fp32",
+  "note": "Fixture weights, not a trained network: Gaussian tensors with spread per-output-channel scales so pruning and quantization have realistic structure to work with.",
+  "tensors": [
+    {
+      "name": "conv1.weight",
+      "shape": [
+        16,
+        3,
+        3,
+        3
+      ]
+    },
+    {
+      "name": "conv2.weight",
+      "shape": [
+        32,
+        16,
+        3,
+        3
+      ]
+    },
+    {
+      "name": "conv3.weight",
+      "shape": [
+        64,
+        32,
+        3,
+        3
+      ]
+    },
+    {
+      "name": "fc.weight",
+      "shape": [
+        10,
+        64
+      ]
+    }
+  ]
+}
